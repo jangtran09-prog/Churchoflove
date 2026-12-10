@@ -230,6 +230,16 @@ CSS = (".intro{text-align:center;padding:clamp(48px,6vw,90px) 0 40px}.intro i{co
        "footer nav{flex-direction:column;align-items:flex-start;gap:6px;font-size:15px}")
 
 
+# Anonymous page analytics: no visitor id, referrer host only, skipped if the visitor declined analytics in the chapel.
+# The server must accept action "page_step" on /api/chapel (events: page_view, enter_click).
+TRACK = ("<script>(()=>{try{if(localStorage.getItem('church.analytics')==='decline')return}catch(e){}"
+         "let r='';try{r=document.referrer?new URL(document.referrer).hostname:''}catch(e){}"
+         "const send=event=>fetch('/api/chapel',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},"
+         "body:JSON.stringify({action:'page_step',event,page:location.pathname,lang:document.documentElement.lang,referrer:r,"
+         "source:new URLSearchParams(location.search).get('utm_source')})}).catch(()=>{});"
+         "send('page_view');addEventListener('click',e=>{if(e.target.closest&&e.target.closest('a[href^=\"/chapel\"]'))send('enter_click')},true)})()</script>")
+
+
 def head(lang, title, desc, path, alt_path, image="hero.webp", extra=""):
     e = html.escape
     en, es = (path, alt_path) if lang == "en" else (alt_path, path)
@@ -243,7 +253,7 @@ def head(lang, title, desc, path, alt_path, image="hero.webp", extra=""):
             f'<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">'
             f'<meta property="og:url" content="{SITE}{path}"><meta property="og:image" content="{SITE}/assets/landing/{image}">'
             f'<meta property="og:locale" content="{"en_US" if lang == "en" else "es_ES"}"><meta name="twitter:card" content="summary_large_image">'
-            f'<link rel="icon" href="/assets/church-icon.svg"><link rel="stylesheet" href="/assets/landing/page.css?v=center-intro">{extra}{remember}')
+            f'<link rel="icon" href="/assets/church-icon.svg"><link rel="stylesheet" href="/assets/landing/page.css?v=center-intro">{extra}{remember}{TRACK}')
 
 
 def links(lang):
@@ -363,6 +373,7 @@ def main():
         for href in re.findall(r'hreflang="[^"]+" href="' + re.escape(SITE) + r'([^"]*)"', doc):
             assert href in files, f"{path}: hreflang to missing page {href}"
         assert f'<link rel="canonical" href="{SITE}{path}">' in doc, f"{path}: canonical"
+        assert doc.count("action:'page_step'") == 1, f"{path}: analytics snippet"
         assert len(re.findall(r"<h1", doc)) == 1, f"{path}: needs exactly one h1"
         title = re.search(r"<title>(.*?)</title>", doc).group(1)
         desc = re.search(r'name="description" content="(.*?)"', doc).group(1)

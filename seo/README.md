@@ -17,6 +17,10 @@ Static pages that give Google something to index in English and Spanish.
 - Rosary pages for each weekday in both languages.
 - Spanish pages set `chapel-language` to `es`, so the chapel opens in Spanish.
 
+## Analytics
+
+Every page posts `{action:"page_step", event:"page_view"|"enter_click", page, lang, referrer, source}` to `/api/chapel`. There is no visitor id, and nothing is sent if the visitor declined analytics in the chapel. The server has to accept the new `page_step` action; until it does, the request fails silently.
+
 ## Add a page
 
 Append one entry to `PAGES` in `build.py` with an `en` and an `es` version, then rebuild.
